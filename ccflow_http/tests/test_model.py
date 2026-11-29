@@ -132,6 +132,22 @@ def test_safe_request_dump_redacts_secret_params_and_headers():
     }
 
 
+def test_http_request_repr_redacts_secret_params_headers_and_url():
+    request = HTTPRequest(
+        method="GET",
+        url="https://api.example.test/v1/tickers?apiKey=url-secret&date=2024-01-03",
+        params={"date": "2024-01-03", "apiKey": "query-secret"},
+        headers={"Authorization": "Bearer header-secret", "X-Request-ID": "abc"},
+    )
+    custom = HTTPModel(base_url="https://api.example.test", auth=HTTPAuth(strategy="api_key_query", name="key", value="custom-secret"))
+
+    for text in (repr(request), str(request), repr(custom.build_request(HTTPRequestContext()))):
+        assert "secret" not in text
+    assert "'X-Request-ID': 'abc'" in repr(request)
+    assert "date=2024-01-03" in repr(request)
+    assert "'key': '***'" in repr(custom.build_request(HTTPRequestContext()))
+
+
 def test_http_model_error_message_omits_secret_query_values(monkeypatch):
     class FakeClient:
         def __init__(self, **kwargs):

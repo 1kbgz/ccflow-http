@@ -82,6 +82,15 @@ class HTTPRequest(BaseModel):
     # Redaction for this request: the model's policy plus any names its auth places credentials under.
     _redaction: "RedactionPolicy" = PrivateAttr(default_factory=lambda: _DEFAULT_REDACTION)
 
+    def __repr_args__(self):
+        # repr and str go through here; mask secrets so a logged or raised request does not expose credentials.
+        for name, value in super().__repr_args__():
+            if name == "url":
+                value = self._redaction.redact_url(value)
+            elif name in ("params", "headers"):
+                value = self._redaction.redact_mapping(value)
+            yield name, value
+
 
 _QUERY_PAIR = re.compile(r"([?&])([^=&\s'\"]+)=([^&\s'\"]*)")
 
