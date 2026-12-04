@@ -11,15 +11,12 @@ DAY = date(2026, 11, 2)
 
 
 def _extract(tmp_path, handler, request=None, dataset=None, **kwargs):
-    request = request or {}
     store = LocalFileOutput(path=tmp_path / "store")
+    config = HTTPConfig(base_url="https://api.example.test", transport=httpx2.MockTransport(handler))
     return HTTPDatasetExtractModel(
-        request=HTTPModel(
-            config=HTTPConfig(base_url="https://api.example.test", transport=httpx2.MockTransport(handler)),
-            **{"path": "/v1/events", "query": {"as_of": "{{ date }}"}, **request},
-        ),
-        dataset=DatasetDefinition(
-            **{"name": "events", "key_template": "events/{year}/{date}.json", "store": store, "format": "json", **(dataset or {})}
+        request=HTTPModel.model_validate({"config": config, "path": "/v1/events", "query": {"as_of": "{{ date }}"}, **(request or {})}),
+        dataset=DatasetDefinition.model_validate(
+            {"name": "events", "key_template": "events/{year}/{date}.json", "store": store, "format": "json", **(dataset or {})}
         ),
         **kwargs,
     ), store
