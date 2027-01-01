@@ -1,0 +1,22 @@
+_target_: ccflow_http.HTTPDatasetExtractModel
+request:
+  _target_: paced_extract.PacedHTTPModel
+  config:
+    _target_: ccflow_http.HTTPConfig
+    base_url: https://api.example.test
+  path: /events
+  query:
+    as_of: "{{ date }}"
+  paginate: true
+  pagination_mode: cursor
+  execution_policy:
+    _target_: ccflow_etl.ExecutionPolicy
+    requests_per_interval: 2
+dataset:
+  _target_: ccflow_etl.DatasetDefinition
+  name: events
+  key_template: "events/{date}.json"
+  format: json
+  store:
+    _target_: ccflow_etl.LocalFileOutput
+    path: ???
